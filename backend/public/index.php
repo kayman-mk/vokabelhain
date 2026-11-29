@@ -302,8 +302,8 @@ if ($method === 'POST' && preg_match('#^/api/v1/sets/([0-9a-fA-F]{8}-[0-9a-fA-F]
     }
 
     $rows = request_body()['rows'] ?? null;
-    if (!is_array($rows) || !array_is_list($rows) || count($rows) < 1 || count($rows) > 500) {
-        respond(422, ['error' => 'Import must contain between 1 and 500 rows.']);
+    if (!is_array($rows) || !array_is_list($rows) || count($rows) < 1 || count($rows) > 10000) {
+        respond(422, ['error' => 'Import must contain between 1 and 10,000 rows.']);
     }
 
     $validRows = [];
