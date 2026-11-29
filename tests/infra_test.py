@@ -147,6 +147,19 @@ class RunningInfrastructureTests(unittest.TestCase):
         saved_set = next(item for item in sets["sets"] if item["id"] == vocabulary_set["id"])
         self.assertEqual(saved_set["wordCount"], 2)
 
+        too_many_rows = [
+            {"prompt": f"limit-prompt-{index}", "answer": f"limit-answer-{index}"}
+            for index in range(10001)
+        ]
+        status, _, error = request(import_path, "POST", {"rows": too_many_rows}, client)
+        self.assertEqual(status, 422)
+        self.assertIn("10,000", error["error"])
+
+        max_rows = too_many_rows[:10000]
+        status, _, result = request(import_path, "POST", {"rows": max_rows}, client)
+        self.assertEqual(status, 201)
+        self.assertEqual(result, {"created": 10000, "skippedDuplicates": 0})
+
     def test_fsrs_statistics_are_isolated_by_box_and_direction(self):
         client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
         status, _, user = request(
