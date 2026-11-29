@@ -8,9 +8,21 @@ $config = load_app_config();
 require __DIR__ . '/../src/uuid.php';
 require __DIR__ . '/../src/fsrs.php';
 
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+if ($requestPath === '/api.php') {
+    $route = (string)($_GET['route'] ?? '/');
+    $requestPath = '/api/v1' . (str_starts_with($route, '/') ? $route : '/' . $route);
+}
+$isLoginRequest = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && $requestPath === '/api/v1/auth/login';
+$loginBody = $isLoginRequest ? json_decode(file_get_contents('php://input') ?: '', true) : null;
+$rememberLogin = $isLoginRequest && is_array($loginBody)
+    && filter_var($loginBody['rememberMe'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
 session_name('vokabelbox_session');
+// Keep server-side session data available for the full remember-me cookie lifetime.
+ini_set('session.gc_maxlifetime', (string)(30 * 24 * 60 * 60));
 session_set_cookie_params([
-    'lifetime' => 0,
+    'lifetime' => $rememberLogin ? 30 * 24 * 60 * 60 : 0,
     'path' => '/',
     'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
     'httponly' => true,
@@ -160,7 +172,7 @@ if (in_array($path, ['/api/v1/setup', '/api/v1/setup.php'], true)) {
 }
 
 if ($method === 'POST' && $path === '/api/v1/auth/login') {
-    $body = request_body();
+    $body = is_array($loginBody) ? $loginBody : [];
     $username = trim((string)($body['username'] ?? ''));
     $password = (string)($body['password'] ?? '');
     $query = database()->prepare('SELECT id, username, password_hash FROM users WHERE username = :username AND is_active = 1');

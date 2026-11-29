@@ -28,8 +28,8 @@ class ApiClient {
     return _decode(response);
   }
 
-  Future<Map<String, dynamic>> login(String username, String password) =>
-      _post('/auth/login', {'username': username, 'password': password});
+  Future<Map<String, dynamic>> login(String username, String password, {bool rememberMe = false}) =>
+      _post('/auth/login', {'username': username, 'password': password, 'rememberMe': rememberMe});
 
   Future<void> logout() async {
     await _post('/auth/logout', const {});
