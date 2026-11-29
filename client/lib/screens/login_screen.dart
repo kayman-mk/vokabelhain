@@ -20,6 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  bool _rememberMe = false;
   String? _error;
 
   @override
@@ -36,7 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      widget.onSignedIn(await widget.api.login(_username.text.trim(), _password.text));
+      widget.onSignedIn(await widget.api.login(_username.text.trim(), _password.text, rememberMe: _rememberMe));
     } catch (error) {
       setState(() => _error = error.toString());
     } finally {
@@ -86,6 +87,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       const FieldLabel('Passwort'),
                       const SizedBox(height: 8),
                       TextFormField(controller: _password, obscureText: true, onFieldSubmitted: (_) => _submit(), decoration: const InputDecoration(hintText: 'Dein Passwort'), validator: (value) => value == null || value.isEmpty ? 'Bitte gib dein Passwort ein.' : null),
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                        value: _rememberMe,
+                        onChanged: _busy ? null : (value) => setState(() => _rememberMe = value ?? false),
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: const Text('Angemeldet bleiben'),
+                      ),
                       if (_error != null || widget.connectionError != null) ...[
                         const SizedBox(height: 16),
                         Text(_error ?? widget.connectionError!, style: const TextStyle(color: Color(0xFFB42318))),

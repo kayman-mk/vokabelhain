@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -29,6 +30,19 @@ def request(path, method="GET", body=None, opener=None):
 
 
 class RunningInfrastructureTests(unittest.TestCase):
+    def test_remember_me_sets_a_thirty_day_session_cookie(self):
+        remembered_jar = CookieJar()
+        remembered_client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(remembered_jar))
+        status, _, _ = request(
+            "/api/v1/auth/login", "POST",
+            {"username": USERNAME, "password": PASSWORD, "rememberMe": True}, remembered_client
+        )
+        self.assertEqual(status, 200)
+        remembered_cookie = next(cookie for cookie in remembered_jar if cookie.name == "vokabelbox_session")
+        self.assertIsNotNone(remembered_cookie.expires)
+        self.assertGreaterEqual(remembered_cookie.expires, int(time.time()) + 29 * 24 * 60 * 60)
+        self.assertLessEqual(remembered_cookie.expires, int(time.time()) + 30 * 24 * 60 * 60 + 5)
+
     def test_site_and_database_health(self):
         status, raw, _ = request("/")
         self.assertEqual(status, 200)
@@ -41,11 +55,14 @@ class RunningInfrastructureTests(unittest.TestCase):
         status, _, _ = request("/api/v1/auth/logout", "POST", {})
         self.assertEqual(status, 401)
 
-        client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+        session_jar = CookieJar()
+        client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(session_jar))
         status, _, _ = request(
             "/api/v1/auth/login", "POST", {"username": USERNAME, "password": PASSWORD}, client
         )
         self.assertEqual(status, 200)
+        session_cookie = next(cookie for cookie in session_jar if cookie.name == "vokabelbox_session")
+        self.assertIsNone(session_cookie.expires)
 
         status, _, payload = request("/api/v1/health", opener=client)
         self.assertEqual(status, 200)
