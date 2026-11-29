@@ -27,10 +27,13 @@ void main() {
       expect(() => parseCsvDocument('word,,translation\nhouse,x, Haus', ','), throwsFormatException);
     });
 
-    test('rejects files without data and more than 500 rows', () {
+    test('accepts 10,000 data rows and rejects more', () {
       expect(() => parseCsvDocument('word,translation\n', ','), throwsFormatException);
-      final rows = List<String>.filled(501, 'word,translation').join('\n');
-      expect(() => parseCsvDocument('word,translation\n$rows', ','), throwsFormatException);
+      final rows = List<String>.generate(10000, (index) => 'word$index,translation$index').join('\n');
+      expect(parseCsvDocument('word,translation\n$rows', ',').rows, hasLength(10000));
+
+      final tooManyRows = '$rows\nword10000,translation10000';
+      expect(() => parseCsvDocument('word,translation\n$tooManyRows', ','), throwsFormatException);
     });
   });
 }

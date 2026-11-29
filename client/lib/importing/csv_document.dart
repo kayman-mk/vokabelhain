@@ -56,8 +56,8 @@ CsvDocument parseCsvDocument(String content, String delimiter) {
   if (rows.isEmpty) {
     throw const FormatException('Die CSV-Datei enthält keine Datenzeilen.');
   }
-  if (rows.length > 500) {
-    throw const FormatException('Eine Datei darf höchstens 500 Datenzeilen enthalten.');
+  if (rows.length > 10000) {
+    throw const FormatException('Eine Datei darf höchstens 10.000 Datenzeilen enthalten.');
   }
   return CsvDocument(headers: headers, rows: rows);
 }
